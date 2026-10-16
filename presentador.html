@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presentador — Ascenso</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@600..800&family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&display=swap">
+<style>
+  :root { --noche:#03050B; --blanco:#F2F5FA; --tenue:#A3B0C6; --tenue-2:#6B7A94; --cian:#3FC1E0; --coral:#FF6B5B; --linea:rgba(242,245,250,.13); }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: radial-gradient(120% 120% at 100% 0%, #0A1F44 0%, var(--noche) 60%); color: var(--blanco); font-family: 'Geist', system-ui, sans-serif; min-height: 100vh; padding: 30px 40px; display: grid; grid-template-rows: auto 1fr auto; gap: 24px; }
+  header { display: flex; align-items: baseline; gap: 22px; }
+  .lam { font-family: 'Schibsted Grotesk', sans-serif; font-weight: 800; font-size: 40px; letter-spacing: -.03em; }
+  .meta { font-family: 'Geist Mono', monospace; font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--cian); }
+  .reloj { margin-left: auto; font-family: 'Schibsted Grotesk', sans-serif; font-weight: 800; font-size: 56px; font-variant-numeric: tabular-nums; }
+  .reloj.tarde { color: var(--coral); }
+  button { font: inherit; color: var(--blanco); background: rgba(242,245,250,.06); border: 1px solid var(--linea); border-radius: 12px; padding: 12px 22px; cursor: pointer; font-size: 17px; }
+  button.primario { background: var(--cian); color: var(--noche); border-color: var(--cian); font-weight: 600; }
+  main { display: grid; grid-template-columns: 1.7fr 1fr; gap: 28px; min-height: 0; }
+  .caja { border: 1px solid var(--linea); border-radius: 20px; padding: 26px 30px; background: rgba(10,18,36,.5); overflow: auto; }
+  .nota p { font-size: 24px; line-height: 1.5; margin-bottom: 16px; }
+  .sig h2 { font-family: 'Geist Mono', monospace; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--tenue-2); font-weight: 500; margin-bottom: 12px; }
+  .sig p { font-size: 18px; color: var(--tenue); line-height: 1.5; }
+  footer { display: flex; gap: 12px; align-items: center; }
+  .mapa { margin-left: auto; display: flex; gap: 6px; }
+  .mapa span { width: 40px; height: 8px; border-radius: 4px; background: rgba(242,245,250,.14); cursor: pointer; }
+  .mapa span.hecho { background: rgba(63,193,224,.5); } .mapa span.ahora { background: var(--cian); }
+</style>
+</head>
+<body>
+<header>
+  <p class="lam" id="lam">—</p><p class="meta" id="meta"></p>
+  <button id="reiniciar">Reiniciar reloj</button>
+  <p class="reloj" id="reloj">5:00</p>
+</header>
+<main>
+  <section class="caja nota" id="nota"></section>
+  <section class="caja sig"><h2>Siguiente lámina</h2><p id="sig"></p></section>
+</main>
+<footer>
+  <button id="volver">← Volver</button>
+  <button id="avanzar" class="primario">Siguiente →</button>
+  <div class="mapa" id="mapa"></div>
+</footer>
+<script type="module">
+  import { LAMINAS } from './js/guion.js';
+  const canal = new BroadcastChannel('ascenso-deck');
+  const $ = (id) => document.getElementById(id);
+  let actual = 0, inicio = 0;
+  LAMINAS.forEach((L, l) => { const s = document.createElement('span'); s.title = L.titulo; s.onclick = () => canal.postMessage({ tipo: 'cmd', cmd: 'ir', l }); $('mapa').appendChild(s); });
+  function pintar() {
+    const L = LAMINAS[actual], S = LAMINAS[actual + 1];
+    $('lam').textContent = `${actual + 1} · ${L.titulo}`;
+    $('meta').textContent = `${L.habla} · ${L.tiempo}`;
+    $('nota').innerHTML = L.nota.map((n) => `<p>${n}</p>`).join('');
+    $('sig').textContent = S ? `${S.titulo} — ${S.habla}` : 'Fin · preguntas';
+    document.querySelectorAll('.mapa span').forEach((el, k) => { el.className = k === actual ? 'ahora' : k < actual ? 'hecho' : ''; });
+    if (!inicio && actual > 0) inicio = performance.now();
+  }
+  canal.onmessage = ({ data }) => { if (data.tipo === 'estado') { actual = data.l; pintar(); } };
+  canal.postMessage({ tipo: 'cmd', cmd: 'hola' });
+  const cmd = (c) => canal.postMessage({ tipo: 'cmd', cmd: c });
+  $('avanzar').onclick = () => cmd('avanzar'); $('volver').onclick = () => cmd('volver');
+  $('reiniciar').onclick = () => (inicio = performance.now());
+  addEventListener('keydown', (e) => {
+    if (['ArrowRight', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); cmd('avanzar'); }
+    if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); cmd('volver'); }
+  });
+  setInterval(() => {
+    const r = 300 - (inicio ? (performance.now() - inicio) / 1000 : 0), n = Math.abs(Math.trunc(r));
+    $('reloj').textContent = (r < 0 ? '−' : '') + Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+    $('reloj').classList.toggle('tarde', r < 30);
+  }, 250);
+  pintar();
+</script>
+</body>
+</html>
