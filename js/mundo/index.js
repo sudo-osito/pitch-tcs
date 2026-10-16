@@ -13,10 +13,10 @@ const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Vistas. 'vacio' mira al cielo: la escalera sale de cuadro en las láminas con mucho texto.
 const CAMS = {
-  hook:      { pos: [-4.1, 8.4, 16.3],  mira: [-1.5, 3.1, -1.5] },
-  construye: { pos: [-4.6, 7, 17],      mira: [-1.6, 3.1, -1.5] },
-  cima:      { pos: [-4.4, 7.6, 17.5],  mira: [-1.5, 3.4, -1.5] },
-  vacio:     { pos: [-4.1, 8.4, 16.3],  mira: [-14, 9.5, -6] },
+  hook:      { pos: [-4.1, 8.4, 17.5],  mira: [-3.3, 3.9, -1.5] },
+  construye: { pos: [-4.6, 7, 18.5],    mira: [-3.6, 3.7, -1.5] },
+  cima:      { pos: [-4.1, 8.4, 19],    mira: [-3.4, 2.4, -1.5] },
+  vacio:     { pos: [-4.1, 8.4, 17.5],  mira: [-30, 26, -10] },
 };
 // Dónde brilla el resplandor del fondo (coordenadas de pantalla 0..1) y cuánto
 const RESPLANDOR = {
